@@ -17,10 +17,26 @@ import startCronJobs from "./utils/cronJobs.js";
 dotenv.config();
 
 const app = express();
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://tiffinityweb.vercel.app",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/$/, ""))
+    .filter(Boolean),
+];
 
 app.use(
   cors({
-    origin: ["http://localhost:5173", "https://tiffinityweb.vercel.app/"],
+    origin(origin, callback) {
+      // Requests without an Origin header include health checks and server-to-server calls.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin is not allowed by CORS"));
+    },
     credentials: true,
   }),
 );
